@@ -583,6 +583,12 @@ sap.ui.define([
                         }
                     }
 
+                    // FiguraDesc se normaliza antes de poblar el modelo para que la
+                    // tabla, sus filtros/orden y el Excel usen el mismo valor.
+                    if (_layout === c_virtual) {
+                        aResults = this._normalizeVirtualFigureDescriptions(aResults);
+                    }
+
                     // 5. Mostrar resultados si hay
                     let oModel = new sap.ui.model.json.JSONModel();
                     oModel.setData(aResults);
@@ -612,6 +618,29 @@ sap.ui.define([
                 } finally {
                     this.getView().setBusy(false);
                 }
+            },
+
+            /**
+             * Conserva en FiguraDesc solo el segmento a partir del primer slash.
+             * Por ejemplo, "Familia / Figura" se convierte en "/ Figura".
+             * Los registros sin slash conservan su valor original.
+             *
+             * @param {object[]} aRows Registros recibidos desde el servicio EV.
+             * @returns {object[]} Registros EV con FiguraDesc normalizada.
+             */
+            _normalizeVirtualFigureDescriptions: function (aRows) {
+                return (aRows || []).map(function (oRow) {
+                    let sFigureDescription = String(oRow.FiguraDesc || "");
+                    let iSlashIndex = sFigureDescription.indexOf("/");
+
+                    if (iSlashIndex < 0) {
+                        return oRow;
+                    }
+
+                    return Object.assign({}, oRow, {
+                        FiguraDesc: sFigureDescription.slice(iSlashIndex).trim()
+                    });
+                });
             },
 
 
